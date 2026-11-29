@@ -1,0 +1,18 @@
+[project]
+name = "software-e2e-worker"
+version = "0.1.0"
+description = "Background worker."
+requires-python = ">=3.15,<3.16"
+dependencies = [
+    "software-e2e-libs",
+]
+
+[build-system]
+requires = ["uv_build>=0.13.9,<0.14.0"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "software_e2e.worker"
+
+[tool.uv.sources]
+software-e2e-libs = { workspace = true }

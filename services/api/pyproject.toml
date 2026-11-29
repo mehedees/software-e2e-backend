@@ -1,0 +1,23 @@
+[project]
+name = "software-e2e-api"
+version = "0.1.0"
+description = "FastAPI service."
+requires-python = ">=3.15,<3.16"
+dependencies = [
+    # Pinned: the router uses FastAPI's private `get_flat_params`. See the
+    # checklist at that import in software_e2e/api/core/router.py before raising.
+    "fastapi>=0.165.0,<0.166.0",
+    "software-e2e-libs",
+    "starlette>=1.10.0",
+    "uvicorn>=0.54.0",
+]
+
+[build-system]
+requires = ["uv_build>=0.13.9,<0.14.0"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "software_e2e.api"
+
+[tool.uv.sources]
+software-e2e-libs = { workspace = true }
