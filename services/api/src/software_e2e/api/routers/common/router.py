@@ -1,4 +1,5 @@
 from software_e2e.api.core.router import APIRouter
+from software_e2e.api.core.schema.response import APIErrorResponse
 
 from .views import ApplicationStatusViews
 
@@ -21,5 +22,6 @@ common_router.add_api_route(
     include_in_schema=True,
     name="readyz",
     description="Application readiness status",
+    responses={503: {"model": APIErrorResponse}},
     tags=["application status"],
 )
