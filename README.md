@@ -81,10 +81,12 @@ libs/                         software-e2e-libs -> software_e2e.libs (shared by 
 ├── domain/                   domain logic, one package per module (entities, enums,
 │                             services, repository Protocols); never imports infra
 └── infra/                    implementations: imports core and domain
-    ├── cache/                cache client (none chosen yet)
+    ├── resources.py          Resources bundle; open_resources() lifecycle for API lifespan and worker
+    ├── cache/                async Redis client (redis.asyncio)
     └── db/
+        ├── engine.py         async engine and session maker (aiomysql)
         ├── alembic.ini       `uv run alembic -c libs/src/software_e2e/libs/infra/db/alembic.ini ...`
-        ├── migrations/       Alembic env and versions; no MySQL driver chosen yet
+        ├── migrations/       Alembic env (async) and versions
         ├── models/           SQLAlchemy models, one module per domain module
         └── repositories/     implementations of domain/<module>/repositories.py
 ```
@@ -98,6 +100,7 @@ Settings come from environment variables, with `.env` as a fallback. `.env.examp
 | Shared by all services (MySQL, Redis, ...) | `CommonSettings` in `software_e2e/libs/core/settings/common.py` | `<RESPONSIBILITY>_<KEY>`, e.g. `MYSQL_HOST` |
 | Used by one service | that service's `settings.py` | `<SERVICE>_<RESPONSIBILITY>_<KEY>`, e.g. `API_CORS_ALLOW_ORIGINS` |
 
+- MySQL pool and Redis tuning keys (`MYSQL_POOL_*`, `REDIS_DB`, ...) are listed in `.env.example`.
 - Every settings class subclasses `BaseAppSettings`, which has no fields. A subclass sets only `env_prefix`.
 - A service class never subclasses `CommonSettings`. Code reads `get_common_settings()` for shared values and the service's `get_settings()` for its own. Don't instantiate the classes directly.
 - Field names are upper case, and env names are case-sensitive. A field name is the env var minus the service prefix (`CORS_ALLOW_ORIGINS` on `APISettings`).
