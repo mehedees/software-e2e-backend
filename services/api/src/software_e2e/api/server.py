@@ -15,6 +15,7 @@ from software_e2e.api.routers.common.router import common_router
 from software_e2e.api.routers.v1.mobile.router import v1_mobile_router
 from software_e2e.api.routers.v1.portal.router import v1_portal_router
 from software_e2e.api.settings import APISettings, get_settings
+from software_e2e.libs.core.logging import configure_logging
 from software_e2e.libs.core.settings import CommonSettings, get_common_settings
 
 COMMON_RESPONSES = {
@@ -66,6 +67,8 @@ def create_app(api_settings: APISettings, common_settings: CommonSettings) -> Fa
 
     return root_app
 
+
+configure_logging(get_common_settings())
 
 app: FastAPI = create_app(
     api_settings=get_settings(), common_settings=get_common_settings()

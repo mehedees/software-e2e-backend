@@ -1,6 +1,7 @@
 from fastapi import FastAPI
 from starlette.middleware.cors import CORSMiddleware
 
+from software_e2e.api.core.middlewares.access_log import AccessLogMiddleware
 from software_e2e.api.core.middlewares.context import RequestContextMiddleware
 from software_e2e.api.core.middlewares.request_id import (
     REQUEST_ID_HEADER,
@@ -18,7 +19,8 @@ def register_middlewares(fastapi_app: FastAPI, settings: APISettings) -> None:
     `RequestContextMiddleware` so it stays outermost and they can all read the
     request context.
     """
-    fastapi_app.add_middleware(  # after RequestIDMiddleware, so CORS preflight responses still get ids
+    # Order from the outside in: RequestContext -> RequestID -> AccessLog -> CORS.
+    fastapi_app.add_middleware(  # inside AccessLog and RequestID, so preflights get ids and are logged
         CORSMiddleware,
         allow_origins=settings.CORS_ALLOW_ORIGINS,
         allow_methods=settings.CORS_ALLOW_METHODS,
@@ -28,5 +30,6 @@ def register_middlewares(fastapi_app: FastAPI, settings: APISettings) -> None:
         # Let browser code read the ids `RequestIDMiddleware` sets.
         expose_headers=[REQUEST_ID_HEADER, TRACE_ID_HEADER],
     )
+    fastapi_app.add_middleware(AccessLogMiddleware)  # needs the ids RequestID sets
     fastapi_app.add_middleware(RequestIDMiddleware)
     fastapi_app.add_middleware(RequestContextMiddleware)  # keep at the bottom

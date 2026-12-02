@@ -1,11 +1,9 @@
 import functools
-import sys
-from typing import Self
 
-from pydantic import Field, SecretStr, model_validator
+from pydantic import Field, SecretStr
 
 from software_e2e.libs.core.settings.base import BaseAppSettings, package_metadata
-from software_e2e.libs.core.settings.enums import DeploymentEnv, LogLevel
+from software_e2e.libs.core.settings.enums import DeploymentEnv, LogFormat, LogLevel
 
 
 class CommonSettings(BaseAppSettings):
@@ -14,7 +12,7 @@ class CommonSettings(BaseAppSettings):
     Fields are named `<RESPONSIBILITY>_<KEY>` (e.g. `MYSQL_HOST`) and read from
     the env var of the same name. There is no prefix, so a name here must never
     start with a service prefix (`API_`, `WORKER_`, ...). A few app-wide flags
-    (`DEBUG`, `LOG_LEVEL`) keep their conventional unprefixed names. Settings
+    (`DEBUG`, `LOG_LEVEL`, `LOG_FORMAT`) keep their conventional unprefixed names. Settings
     only one service uses belong in that service's settings class instead.
 
     Read through `get_common_settings()`, not by instantiating this class.
@@ -30,6 +28,7 @@ class CommonSettings(BaseAppSettings):
     DEPLOYMENT_ENV: DeploymentEnv
     DEBUG: bool = False
     LOG_LEVEL: LogLevel = LogLevel.INFO
+    LOG_FORMAT: LogFormat | None = None  # None: text in dev, JSON elsewhere
 
     MYSQL_HOST: str
     MYSQL_PORT: int = 3306
@@ -39,16 +38,6 @@ class CommonSettings(BaseAppSettings):
 
     REDIS_HOST: str
     REDIS_PORT: int = 6379
-
-    @model_validator(mode="after")
-    def _warn_debug_in_prod(self) -> Self:
-        if self.DEBUG and self.DEPLOYMENT_ENV is DeploymentEnv.PROD:
-            # TODO: replace with a logger warning once logging is set up.
-            print(
-                "WARNING: DEBUG is enabled with DEPLOYMENT_ENV=prod",
-                file=sys.stderr,
-            )
-        return self
 
 
 @functools.cache

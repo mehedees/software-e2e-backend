@@ -35,8 +35,7 @@ def database_url() -> str:
     """
     get_common_settings()  # fail on bad config before the driver error
     raise RuntimeError(
-        "No MySQL driver chosen yet: set it up in database_url() in "
-        "software_e2e/libs/infra/db/migrations/env.py"
+        f"No MySQL driver chosen yet: set it up in database_url() in {__file__}"
     )
 
 

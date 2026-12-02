@@ -93,8 +93,8 @@ async def common_http_exception_handler(
 async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONResponse:
     """Return any uncaught exception as a 500 `APIErrorResponse`.
 
-    No exception details are sent to the client; Starlette's
-    `ServerErrorMiddleware` still re-raises it afterwards so it gets logged.
+    No exception details are sent to the client. `AccessLogMiddleware` logs
+    the traceback with the request's trace id.
     """
     return _error_response(
         status.HTTP_500_INTERNAL_SERVER_ERROR,

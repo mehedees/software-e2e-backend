@@ -66,7 +66,7 @@ services/
 │   └── core/                 never imports routers or server
 │       ├── bootstrap/        lifespan, exception handler and middleware registrars
 │       ├── errors/           APIException and the exception handlers
-│       ├── middlewares/      request context and request/trace ids (ASGI middlewares)
+│       ├── middlewares/      request context, request/trace ids, access log (ASGI middlewares)
 │       ├── schema/           APIResponse / APIErrorResponse envelopes
 │       └── router.py         project APIRouter
 └── worker/                   software-e2e-worker -> software_e2e.worker (background worker)
@@ -74,6 +74,7 @@ services/
     └── settings.py           WorkerSettings (WORKER_*)
 libs/                         software-e2e-libs -> software_e2e.libs (shared by all services)
 ├── core/                     no infra deps
+│   ├── logging/              HTTP, worker and application loggers; trace id context; redaction
 │   └── settings/
 │       ├── base.py           BaseAppSettings: shared settings config and helpers
 │       └── common.py         CommonSettings: config shared by all services
@@ -102,6 +103,7 @@ Settings come from environment variables, with `.env` as a fallback. `.env.examp
 - Field names are upper case, and env names are case-sensitive. A field name is the env var minus the service prefix (`CORS_ALLOW_ORIGINS` on `APISettings`).
 - Common names never start with a service prefix. A new service picks a prefix no other service uses.
 - Names describing the app or service itself have no responsibility part: `DEPLOYMENT_ENV` (`dev`, `sit`, `uat` or `prod`), `DEBUG` and `LOG_LEVEL` in `CommonSettings`, and `API_TITLE`, `API_VERSION`, `API_DOCS_URL` and the like in `APISettings`. Project name, description and version default to the libs package's `libs/pyproject.toml`.
+- Logs go to stdout as text in dev and JSON elsewhere; `LOG_FORMAT` (`text` or `json`) overrides it. The logger types are described in `core/logging/loggers.py`. Values of sensitive keys (tokens, passwords, ...) are masked in every record; see `core/logging/redaction.py`.
 - In prod (`DEPLOYMENT_ENV=prod`), the API's OpenAPI schema and doc pages are always off, and `DEBUG=true` prints a warning at startup.
 
 ## API conventions
