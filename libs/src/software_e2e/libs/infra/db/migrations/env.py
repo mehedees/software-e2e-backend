@@ -1,11 +1,20 @@
+"""Alembic environment, on the async MySQL engine (Alembic's `async` template).
+
+The URL comes from `CommonSettings` (`MYSQL_*`) via `database_url`. It is
+passed to the engine directly, never through `config.set_main_option`:
+configparser treats `%` in a password as interpolation.
+"""
+
+import asyncio
 from logging.config import fileConfig
 
-from sqlalchemy import engine_from_config
-from sqlalchemy import pool
-
 from alembic import context
+from sqlalchemy import pool
+from sqlalchemy.engine import Connection
+from sqlalchemy.ext.asyncio import create_async_engine
 
 from software_e2e.libs.core.settings import get_common_settings
+from software_e2e.libs.infra.db.engine import database_url
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
@@ -22,46 +31,13 @@ if config.config_file_name is not None:
 # target_metadata = mymodel.Base.metadata
 target_metadata = None
 
-
-
-def database_url() -> str:
-    """Build the SQLAlchemy URL from `CommonSettings` (`MYSQL_*`).
-
-    TODO: no MySQL driver is chosen yet. Once it is, add it to
-    libs/pyproject.toml and build the URL here, e.g. with
-    `sqlalchemy.URL.create("mysql+<driver>", ...)` from `get_common_settings()`.
-    An async driver also needs the async `run_migrations_online` from Alembic's
-    `async` template.
-    """
-    get_common_settings()  # fail on bad config before the driver error
-    raise RuntimeError(
-        f"No MySQL driver chosen yet: set it up in database_url() in {__file__}"
-    )
-
-
-config.set_main_option("sqlalchemy.url", database_url())
-
-# other values from the config, defined by the needs of env.py,
-# can be acquired:
-# my_important_option = config.get_main_option("my_important_option")
-# ... etc.
+url = database_url(get_common_settings())
 
 
 def run_migrations_offline() -> None:
-    """Run migrations in 'offline' mode.
-
-    This configures the context with just a URL
-    and not an Engine, though an Engine is acceptable
-    here as well.  By skipping the Engine creation
-    we don't even need a DBAPI to be available.
-
-    Calls to context.execute() here emit the given string to the
-    script output.
-
-    """
-    url = config.get_main_option("sqlalchemy.url")
+    """Run migrations in 'offline' mode: emit SQL from the URL, no connection."""
     context.configure(
-        url=url,
+        url=url.render_as_string(hide_password=False),
         target_metadata=target_metadata,
         literal_binds=True,
         dialect_opts={"paramstyle": "named"},
@@ -71,26 +47,26 @@ def run_migrations_offline() -> None:
         context.run_migrations()
 
 
+def do_run_migrations(connection: Connection) -> None:
+    context.configure(connection=connection, target_metadata=target_metadata)
+
+    with context.begin_transaction():
+        context.run_migrations()
+
+
+async def run_async_migrations() -> None:
+    """Create an async engine and run the migrations on one of its connections."""
+    connectable = create_async_engine(url, poolclass=pool.NullPool)
+
+    async with connectable.connect() as connection:
+        await connection.run_sync(do_run_migrations)
+
+    await connectable.dispose()
+
+
 def run_migrations_online() -> None:
-    """Run migrations in 'online' mode.
-
-    In this scenario we need to create an Engine
-    and associate a connection with the context.
-
-    """
-    connectable = engine_from_config(
-        config.get_section(config.config_ini_section, {}),
-        prefix="sqlalchemy.",
-        poolclass=pool.NullPool,
-    )
-
-    with connectable.connect() as connection:
-        context.configure(
-            connection=connection, target_metadata=target_metadata
-        )
-
-        with context.begin_transaction():
-            context.run_migrations()
+    """Run migrations in 'online' mode, against the database."""
+    asyncio.run(run_async_migrations())
 
 
 if context.is_offline_mode():
