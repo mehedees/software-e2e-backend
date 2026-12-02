@@ -5,7 +5,6 @@ API in its lifespan, the worker in its entry point.
 """
 
 import asyncio
-import logging
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
@@ -13,6 +12,7 @@ from dataclasses import dataclass
 from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
+from software_e2e.libs.core.logging import get_app_logger
 from software_e2e.libs.core.settings import CommonSettings
 from software_e2e.libs.infra.cache.client import create_redis, ping_redis
 from software_e2e.libs.infra.db.engine import (
@@ -21,7 +21,7 @@ from software_e2e.libs.infra.db.engine import (
     ping_db,
 )
 
-logger = logging.getLogger(__name__)
+logger = get_app_logger()
 
 
 @dataclass(frozen=True)

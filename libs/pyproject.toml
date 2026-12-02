@@ -6,7 +6,7 @@ version = "0.1.0"
 description = "Another FastAPI boilerplate."
 requires-python = ">=3.15,<3.16"
 dependencies = [
-    "aiomysql>=0.3.2",
+    "aiomysql[rsa]>=0.3.2",
     "alembic>=1.20.1",
     "pydantic>=2.14.4",
     "pydantic-settings>=2.16.3",
